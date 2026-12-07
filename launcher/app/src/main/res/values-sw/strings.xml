@@ -48,10 +48,9 @@
     <string name="update_checking">Inaangalia masasisho…</string>
     <string name="update_check_failed">Imeshindwa kuangalia masasisho. Angalia muunganisho wa intaneti.</string>
     <string name="update_none">Una toleo jipya zaidi.</string>
-    <string name="update_available">Sasisho linapatikana</string>
-    <string name="update_message">Toleo jipya la TV Home liko tayari (toleo %1$s → %2$s).</string>
     <string name="update_install">Sakinisha</string>
-    <string name="update_later">Baadaye</string>
+    <string name="update_required">Sasisho linahitajika</string>
+    <string name="update_required_msg">Sakinisha sasisho hili ili uendelee kutumia TV Home.</string>
     <string name="update_downloading">Inapakua sasisho</string>
     <string name="update_allow_installs">Ruhusu TV Home kusakinisha programu, kisha bonyeza Rudi na uchague Sakinisha tena.</string>
     <string name="update_failed">Imeshindwa kusakinisha: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">Ruhusu</string>
     <string name="setup_choose">Chagua</string>
     <string name="setup_done">Imekamilika</string>
-    <string name="update_whats_new">Kipya: %1$s</string>
     <string name="setup_backup_title">Linda mipangilio yako</string>
     <string name="setup_backup_desc">Dock yako, mandhari, hali ya hewa na QR ya Wi-Fi huhifadhiwa kwenye kisanduku kwa usimbaji fiche. Ruhusu picha ili zirudi baada ya kusakinisha upya.</string>
     <string name="backup_restored">Mipangilio yako ya TV Home imerudi.</string>

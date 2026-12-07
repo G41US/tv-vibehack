@@ -6,7 +6,6 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -27,20 +26,19 @@ import java.nio.charset.StandardCharsets;
 /**
  * Updates the launcher from the TV. CI publishes every build as a GitHub release with two assets,
  * version.txt (the versionCode) and tvhome.apk; config.xml's update_url points at
- * https://github.com/OWNER/REPO/releases/latest/download/. Checked at most every 6 hours when Home
- * opens, and on demand from the TV Home menu (hold OK on the Settings button). Installing goes
- * through Android's own confirmation screen.
+ * https://github.com/OWNER/REPO/releases/latest/download/. Checked every time Home opens, and on
+ * demand from the TV Home menu. Updates are required: a newer build blocks Home until it's installed
+ * (offline, Home stays usable). Installing goes through Android's own confirmation screen.
  */
 public final class Updater {
 
-    private static final String PREFS = "update", KEY_LAST_CHECK = "last_check", KEY_SKIPPED = "skipped";
-    private static final long AUTO_EVERY_MS = 6L * 60 * 60 * 1000;
     static final int DIALOG_THEME = android.R.style.Theme_DeviceDefault_Dialog_Alert;
 
     private final Activity act;
     private final String base;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean busy;
+    private android.app.Dialog required;
 
     Updater(Activity act) {
         this.act = act;
@@ -52,10 +50,6 @@ public final class Updater {
         return url.isEmpty() || url.endsWith("/") ? url : url + "/";
     }
 
-    private SharedPreferences prefs() {
-        return act.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
     private long installedVersion() {
         try {
             return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).getLongVersionCode();
@@ -64,12 +58,9 @@ public final class Updater {
         }
     }
 
-    /** Quiet check when Home opens, at most every few hours. */
+    /** Quiet check every time Home opens (unless the update screen is already up). */
     void autoCheck() {
-        if (base.isEmpty() || busy) return;
-        long now = System.currentTimeMillis();
-        if (now - prefs().getLong(KEY_LAST_CHECK, 0) < AUTO_EVERY_MS) return;
-        prefs().edit().putLong(KEY_LAST_CHECK, now).apply();
+        if (base.isEmpty() || busy || (required != null && required.isShowing())) return;
         check(false);
     }
 
@@ -83,22 +74,19 @@ public final class Updater {
         if (manual) toast(act.getString(R.string.update_checking));
         new Thread(() -> {
             long latest = -1;
-            String notes = null;
             try {
                 latest = Long.parseLong(fetchText(base + "version.txt").trim());
-                if (latest > installedVersion()) notes = fetchText(base + "notes.txt").trim();
             } catch (Exception ignored) {
             }
             final long found = latest;
-            final String whatsNew = notes;
             main.post(() -> {
                 busy = false;
-                onChecked(found, whatsNew, base, manual);
+                onChecked(found, base, manual);
             });
         }, "update-check").start();
     }
 
-    private void onChecked(long latest, String notes, String base, boolean manual) {
+    private void onChecked(long latest, String base, boolean manual) {
         if (act.isFinishing() || act.isDestroyed()) return;
         if (latest < 0) {
             if (manual) toast(act.getString(R.string.update_check_failed));
@@ -109,16 +97,12 @@ public final class Updater {
             if (manual) toast(act.getString(R.string.update_none));
             return;
         }
-        if (!manual && prefs().getLong(KEY_SKIPPED, -1) == latest) return;
-        String message = act.getString(R.string.update_message, String.valueOf(mine), String.valueOf(latest));
-        if (notes != null && !notes.isEmpty()) {
-            message = act.getString(R.string.update_whats_new, notes) + "\n\n" + message;
-        }
-        GlassMenu.message(act, act.getString(R.string.update_available), message,
-                new String[]{act.getString(R.string.update_install), act.getString(R.string.update_later)}, which -> {
-                    if (which == 0) install(base);
-                    else prefs().edit().putLong(KEY_SKIPPED, latest).apply();
-                });
+        if (required != null && required.isShowing()) return;
+        // Required: one button, and Back can't close it. Backing out of Android's installer returns to
+        // Home, which checks again and shows this again.
+        required = GlassMenu.message(act, act.getString(R.string.update_required), act.getString(R.string.update_required_msg),
+                new String[]{act.getString(R.string.update_install)}, which -> install(base));
+        required.setCancelable(false);
     }
 
     private void install(String base) {
@@ -221,6 +205,7 @@ public final class Updater {
                 busy = false;
                 progress.dismiss();
                 if (err != null) toast(act.getString(R.string.update_failed, err));
+                if (err != null && act.getPackageName().equals(packageName)) check(false);   // TV Home's own update: ask again
             });
         }, "update-download").start();
     }

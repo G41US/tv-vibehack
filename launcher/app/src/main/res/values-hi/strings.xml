@@ -48,10 +48,9 @@
     <string name="update_checking">अपडेट देखे जा रहे हैं…</string>
     <string name="update_check_failed">अपडेट नहीं देखे जा सके। इंटरनेट कनेक्शन देखें।</string>
     <string name="update_none">आपके पास नया वर्शन है।</string>
-    <string name="update_available">अपडेट उपलब्ध है</string>
-    <string name="update_message">TV Home का नया वर्शन तैयार है (बिल्ड %1$s → %2$s)।</string>
     <string name="update_install">इंस्टॉल करें</string>
-    <string name="update_later">बाद में</string>
+    <string name="update_required">अपडेट ज़रूरी है</string>
+    <string name="update_required_msg">TV Home इस्तेमाल करते रहने के लिए यह अपडेट इंस्टॉल करें।</string>
     <string name="update_downloading">अपडेट डाउनलोड हो रहा है</string>
     <string name="update_allow_installs">TV Home को ऐप इंस्टॉल करने की अनुमति दें, फिर पीछे जाएं और फिर से इंस्टॉल करें चुनें।</string>
     <string name="update_failed">इंस्टॉल नहीं हो सका: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">अनुमति दें</string>
     <string name="setup_choose">चुनें</string>
     <string name="setup_done">हो गया</string>
-    <string name="update_whats_new">नया क्या है: %1$s</string>
     <string name="setup_backup_title">अपनी सेटिंग सुरक्षित रखें</string>
     <string name="setup_backup_desc">आपका डॉक, वॉलपेपर, मौसम और वाई-फ़ाई QR बॉक्स पर एन्क्रिप्ट करके सेव होते हैं। फ़ोटो की अनुमति दें ताकि दोबारा इंस्टॉल करने पर ये वापस आ जाएं।</string>
     <string name="backup_restored">आपकी TV Home सेटिंग वापस आ गईं।</string>

@@ -48,10 +48,9 @@
     <string name="update_checking">Buscando actualizaciones…</string>
     <string name="update_check_failed">No se pudo buscar actualizaciones. Comprueba la conexión a internet.</string>
     <string name="update_none">Tienes la última versión.</string>
-    <string name="update_available">Actualización disponible</string>
-    <string name="update_message">Hay una nueva versión de TV Home lista (versión %1$s → %2$s).</string>
     <string name="update_install">Instalar</string>
-    <string name="update_later">Más tarde</string>
+    <string name="update_required">Actualización obligatoria</string>
+    <string name="update_required_msg">Instala esta actualización para seguir usando TV Home.</string>
     <string name="update_downloading">Descargando la actualización</string>
     <string name="update_allow_installs">Permite que TV Home instale apps, luego pulsa Atrás y elige Instalar de nuevo.</string>
     <string name="update_failed">No se pudo instalar: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">Permitir</string>
     <string name="setup_choose">Elegir</string>
     <string name="setup_done">Hecho</string>
-    <string name="update_whats_new">Novedades: %1$s</string>
     <string name="setup_backup_title">Guarda tus ajustes</string>
     <string name="setup_backup_desc">Tu dock, fondo, tiempo y QR del Wi-Fi se guardan cifrados en el aparato. Permite el acceso a las fotos para que vuelvan tras una reinstalación.</string>
     <string name="backup_restored">Tus ajustes de TV Home han vuelto.</string>

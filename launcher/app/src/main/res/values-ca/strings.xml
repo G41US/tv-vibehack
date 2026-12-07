@@ -48,10 +48,9 @@
     <string name="update_checking">Cercant actualitzacions…</string>
     <string name="update_check_failed">No s\'han pogut cercar actualitzacions. Comprova la connexió a internet.</string>
     <string name="update_none">Tens l\'última versió.</string>
-    <string name="update_available">Actualització disponible</string>
-    <string name="update_message">Hi ha una nova versió de TV Home a punt (versió %1$s → %2$s).</string>
     <string name="update_install">Instal·lar</string>
-    <string name="update_later">Més tard</string>
+    <string name="update_required">Actualització obligatòria</string>
+    <string name="update_required_msg">Instal·la aquesta actualització per continuar fent servir TV Home.</string>
     <string name="update_downloading">Baixant l\'actualització</string>
     <string name="update_allow_installs">Permet que TV Home instal·li apps, després prem Enrere i tria Instal·lar de nou.</string>
     <string name="update_failed">No s\'ha pogut instal·lar: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">Permetre</string>
     <string name="setup_choose">Triar</string>
     <string name="setup_done">Fet</string>
-    <string name="update_whats_new">Novetats: %1$s</string>
     <string name="setup_backup_title">Guarda la teva configuració</string>
     <string name="setup_backup_desc">El dock, el fons, el temps i el QR de la Wi-Fi es guarden xifrats a l\'aparell. Permet l\'accés a les fotos perquè tornin després de reinstal·lar.</string>
     <string name="backup_restored">La configuració de TV Home ha tornat.</string>

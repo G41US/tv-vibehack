@@ -101,10 +101,10 @@ jobs:
           cp "$APK" out/tvhome.apk            # new installs (Downloader code, web page)
           cp "$APK" out/tvhome-update.apk     # updates from TVs, counted separately
           echo "$VERSION_CODE" > out/version.txt
-          git log -1 --format=%s "$GITHUB_SHA" > out/notes.txt
           gh release delete "v$VERSION_CODE" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "v$VERSION_CODE" out/tvhome.apk out/tvhome-update.apk out/version.txt out/notes.txt \
-            --title "TV Home build $VERSION_CODE" --notes-file out/notes.txt --target "$GITHUB_SHA" --latest
+          # No notes.txt: older TV Homes show it on their update screen, and updates show no notes.
+          gh release create "v$VERSION_CODE" out/tvhome.apk out/tvhome-update.apk out/version.txt \
+            --title "TV Home build $VERSION_CODE" --notes "" --target "$GITHUB_SHA" --latest
 
       - uses: actions/upload-artifact@v4
         with:

@@ -18,7 +18,7 @@ import java.util.List;
  *  - SmartTube: open-source YouTube app without ads, from its developer's own GitHub release.
  *  - Movie and TV apps: opens the Play Store on the service.
  *  - SportzX Live: third-party community download link; APK is not independently verified.
- *  - Voltra TV: TV APK from Voltra's official download site.
+ *  - Movio: the Movio app's latest release (github.com/G41US/Movio); it updates itself from there.
  */
 final class AppPack {
 
@@ -33,8 +33,8 @@ final class AppPack {
 
     /** Direct SportzX APK link supplied by the user; pinned to version 3.0 and not independently verified. */
     private static final String SPORTZX_LIVE_URL = "https://pub-da7a734dcc5649388b83d515f2c87182.r2.dev/SportzX_3.0v.apk";
-    /** User-supplied Voltra TV 11.0 APK hosted in the TV Vibe R2 bucket. */
-    private static final String VOLTRA_TV_URL = "https://pub-ed1e1a727e754d99bf1175389c444351.r2.dev/Voltra_TV_11.0.apk";
+    /** Movio's latest release. */
+    private static final String MOVIO_URL = "https://github.com/G41US/Movio/releases/latest/download/Movio.apk";
 
     /** Licensed movie and TV services, searched for in the Play Store by name. */
     private static final String[] STORE_APPS = {"Netflix", "Prime Video", "Showmax", "Plex"};
@@ -80,10 +80,10 @@ final class AppPack {
         actions.add(() -> confirmThirdPartyInstall(act, installer, "SportzX Live",
                 SPORTZX_LIVE_URL,
                 "This downloads SportzX Live from a community mirror. The APK has not been independently verified. Continue only if you accept that risk."));
-        labels.add("Voltra TV  ·  official TV APK");
-        actions.add(() -> confirmThirdPartyInstall(act, installer, "Voltra TV",
-                VOLTRA_TV_URL,
-                "This downloads the Android TV APK from Voltra's official website. Android may ask you to allow installs from TV Home."));
+        labels.add("Movio  ·  movies, shows and live TV");
+        actions.add(() -> confirmThirdPartyInstall(act, installer, "Movio",
+                MOVIO_URL,
+                "This downloads the latest Movio. Android may ask you to allow installs from TV Home."));
         labels.add(act.getString(R.string.apps_movies));
         actions.add(() -> showStoreApps(act));
         GlassMenu.list(act, act.getString(R.string.menu_title), act.getString(R.string.apps_title),

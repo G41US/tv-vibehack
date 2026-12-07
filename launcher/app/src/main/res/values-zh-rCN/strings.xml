@@ -48,10 +48,9 @@
     <string name="update_checking">正在检查更新…</string>
     <string name="update_check_failed">无法检查更新。请检查网络连接。</string>
     <string name="update_none">已是最新版本。</string>
-    <string name="update_available">有可用更新</string>
-    <string name="update_message">TV Home 新版本已就绪（版本 %1$s → %2$s）。</string>
     <string name="update_install">安装</string>
-    <string name="update_later">稍后</string>
+    <string name="update_required">需要更新</string>
+    <string name="update_required_msg">请安装此更新以继续使用 TV Home。</string>
     <string name="update_downloading">正在下载更新</string>
     <string name="update_allow_installs">请允许 TV Home 安装应用，然后按返回键并再次选择安装。</string>
     <string name="update_failed">无法安装：%1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">允许</string>
     <string name="setup_choose">选择</string>
     <string name="setup_done">完成</string>
-    <string name="update_whats_new">新功能：%1$s</string>
     <string name="setup_backup_title">保护你的设置</string>
     <string name="setup_backup_desc">你的程序坞、壁纸、天气和 Wi-Fi 二维码会加密备份在盒子上。允许访问照片，重装后即可恢复。</string>
     <string name="backup_restored">你的 TV Home 设置已恢复。</string>

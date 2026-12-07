@@ -48,10 +48,9 @@
     <string name="update_checking">جارٍ البحث عن تحديثات…</string>
     <string name="update_check_failed">تعذّر البحث عن تحديثات. تحقق من الاتصال بالإنترنت.</string>
     <string name="update_none">لديك أحدث إصدار.</string>
-    <string name="update_available">يتوفر تحديث</string>
-    <string name="update_message">إصدار جديد من TV Home جاهز (الإصدار %1$s → %2$s).</string>
     <string name="update_install">تثبيت</string>
-    <string name="update_later">لاحقًا</string>
+    <string name="update_required">التحديث مطلوب</string>
+    <string name="update_required_msg">ثبّت هذا التحديث لمواصلة استخدام TV Home.</string>
     <string name="update_downloading">جارٍ تنزيل التحديث</string>
     <string name="update_allow_installs">اسمح لـ TV Home بتثبيت التطبيقات، ثم اضغط رجوع واختر تثبيت مرة أخرى.</string>
     <string name="update_failed">تعذّر التثبيت: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">سماح</string>
     <string name="setup_choose">اختيار</string>
     <string name="setup_done">تم</string>
-    <string name="update_whats_new">الجديد: %1$s</string>
     <string name="setup_backup_title">احفظ إعداداتك</string>
     <string name="setup_backup_desc">يُحفظ الشريط والخلفية والطقس ورمز QR لشبكة Wi-Fi على الجهاز بشكل مشفّر. اسمح بالوصول إلى الصور لتعود بعد إعادة التثبيت.</string>
     <string name="backup_restored">عادت إعدادات TV Home.</string>

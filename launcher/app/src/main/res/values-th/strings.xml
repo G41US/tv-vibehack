@@ -48,10 +48,9 @@
     <string name="update_checking">กำลังตรวจหาอัปเดต…</string>
     <string name="update_check_failed">ตรวจหาอัปเดตไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</string>
     <string name="update_none">คุณใช้เวอร์ชันล่าสุดแล้ว</string>
-    <string name="update_available">มีอัปเดต</string>
-    <string name="update_message">TV Home เวอร์ชันใหม่พร้อมแล้ว (บิลด์ %1$s → %2$s)</string>
     <string name="update_install">ติดตั้ง</string>
-    <string name="update_later">ภายหลัง</string>
+    <string name="update_required">ต้องอัปเดต</string>
+    <string name="update_required_msg">ติดตั้งอัปเดตนี้เพื่อใช้ TV Home ต่อ</string>
     <string name="update_downloading">กำลังดาวน์โหลดอัปเดต</string>
     <string name="update_allow_installs">อนุญาตให้ TV Home ติดตั้งแอป แล้วกดย้อนกลับและเลือกติดตั้งอีกครั้ง</string>
     <string name="update_failed">ติดตั้งไม่ได้: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">อนุญาต</string>
     <string name="setup_choose">เลือก</string>
     <string name="setup_done">เสร็จ</string>
-    <string name="update_whats_new">มีอะไรใหม่: %1$s</string>
     <string name="setup_backup_title">เก็บการตั้งค่าให้ปลอดภัย</string>
     <string name="setup_backup_desc">ด็อก วอลเปเปอร์ สภาพอากาศ และคิวอาร์ Wi-Fi ของคุณถูกสำรองไว้บนกล่องแบบเข้ารหัส อนุญาตการเข้าถึงรูปภาพเพื่อให้กลับมาหลังติดตั้งใหม่</string>
     <string name="backup_restored">การตั้งค่า TV Home ของคุณกลับมาแล้ว</string>

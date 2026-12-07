@@ -48,10 +48,9 @@
     <string name="update_checking">Suche nach Updates…</string>
     <string name="update_check_failed">Updates konnten nicht geprüft werden. Prüfe die Internetverbindung.</string>
     <string name="update_none">Du hast die neueste Version.</string>
-    <string name="update_available">Update verfügbar</string>
-    <string name="update_message">Eine neue Version von TV Home ist bereit (Build %1$s → %2$s).</string>
     <string name="update_install">Installieren</string>
-    <string name="update_later">Später</string>
+    <string name="update_required">Update erforderlich</string>
+    <string name="update_required_msg">Installiere dieses Update, um TV Home weiter zu nutzen.</string>
     <string name="update_downloading">Update wird geladen</string>
     <string name="update_allow_installs">Erlaube TV Home, Apps zu installieren, drücke dann Zurück und wähle erneut Installieren.</string>
     <string name="update_failed">Installation fehlgeschlagen: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">Erlauben</string>
     <string name="setup_choose">Auswählen</string>
     <string name="setup_done">Fertig</string>
-    <string name="update_whats_new">Neu: %1$s</string>
     <string name="setup_backup_title">Einstellungen sichern</string>
     <string name="setup_backup_desc">Dein Dock, Hintergrund, Wetter und WLAN-QR werden verschlüsselt auf dem Gerät gesichert. Erlaube den Zugriff auf Fotos, damit sie nach einer Neuinstallation zurückkommen.</string>
     <string name="backup_restored">Deine TV-Home-Einstellungen sind wieder da.</string>

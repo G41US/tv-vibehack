@@ -53,10 +53,9 @@
     <string name="update_checking">Recherche de mises à jour…</string>
     <string name="update_check_failed">Impossible de vérifier les mises à jour. Vérifiez la connexion Internet.</string>
     <string name="update_none">Vous avez la dernière version.</string>
-    <string name="update_available">Mise à jour disponible</string>
-    <string name="update_message">Une nouvelle version de TV Home est prête (version %1$s → %2$s).</string>
     <string name="update_install">Installer</string>
-    <string name="update_later">Plus tard</string>
+    <string name="update_required">Mise à jour requise</string>
+    <string name="update_required_msg">Installez cette mise à jour pour continuer à utiliser TV Home.</string>
     <string name="update_downloading">Téléchargement de la mise à jour</string>
     <string name="update_allow_installs">Autorisez TV Home à installer des applis, puis appuyez sur Retour et choisissez à nouveau Installer.</string>
     <string name="update_failed">Installation impossible : %1$s</string>
@@ -97,7 +96,6 @@
     <string name="setup_allow">Autoriser</string>
     <string name="setup_choose">Choisir</string>
     <string name="setup_done">Terminé</string>
-    <string name="update_whats_new">Nouveautés : %1$s</string>
     <string name="setup_backup_title">Protéger vos réglages</string>
     <string name="setup_backup_desc">Votre dock, fond d\'écran, météo et QR Wi-Fi sont sauvegardés sur le boîtier, chiffrés. Autorisez l\'accès aux photos pour les retrouver après une réinstallation.</string>
     <string name="backup_restored">Vos réglages TV Home sont de retour.</string>

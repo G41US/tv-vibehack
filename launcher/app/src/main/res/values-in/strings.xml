@@ -48,10 +48,9 @@
     <string name="update_checking">Memeriksa pembaruan…</string>
     <string name="update_check_failed">Tidak dapat memeriksa pembaruan. Periksa koneksi internet.</string>
     <string name="update_none">Anda sudah memakai versi terbaru.</string>
-    <string name="update_available">Pembaruan tersedia</string>
-    <string name="update_message">Versi baru TV Home sudah siap (build %1$s → %2$s).</string>
     <string name="update_install">Instal</string>
-    <string name="update_later">Nanti</string>
+    <string name="update_required">Pembaruan wajib</string>
+    <string name="update_required_msg">Pasang pembaruan ini agar tetap bisa memakai TV Home.</string>
     <string name="update_downloading">Mengunduh pembaruan</string>
     <string name="update_allow_installs">Izinkan TV Home menginstal aplikasi, lalu tekan Kembali dan pilih Instal lagi.</string>
     <string name="update_failed">Tidak dapat menginstal: %1$s</string>
@@ -92,7 +91,6 @@
     <string name="setup_allow">Izinkan</string>
     <string name="setup_choose">Pilih</string>
     <string name="setup_done">Selesai</string>
-    <string name="update_whats_new">Yang baru: %1$s</string>
     <string name="setup_backup_title">Amankan setelan Anda</string>
     <string name="setup_backup_desc">Dock, wallpaper, cuaca, dan QR Wi-Fi Anda dicadangkan di perangkat dalam bentuk terenkripsi. Izinkan akses foto agar semuanya kembali setelah instal ulang.</string>
     <string name="backup_restored">Setelan TV Home Anda sudah kembali.</string>
