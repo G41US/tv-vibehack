@@ -101,6 +101,7 @@ public final class Updater {
         }
         if (required != null && required.isShowing()) return;
         if (!silentFailed) {
+            if (manual) toast(act.getString(R.string.update_downloading));   // asked for it: say something's happening
             installSilently(base);
             return;
         }
