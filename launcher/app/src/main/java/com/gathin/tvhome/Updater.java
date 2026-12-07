@@ -27,8 +27,9 @@ import java.nio.charset.StandardCharsets;
  * Updates the launcher from the TV. CI publishes every build as a GitHub release with two assets,
  * version.txt (the versionCode) and tvhome.apk; config.xml's update_url points at
  * https://github.com/OWNER/REPO/releases/latest/download/. Checked every time Home opens, and on
- * demand from the TV Home menu. Updates are required: a newer build blocks Home until it's installed
- * (offline, Home stays usable). Installing goes through Android's own confirmation screen.
+ * demand from the TV Home menu. A newer build installs silently through TV Home's debugging connection
+ * when it has one; otherwise it's required: a screen blocks Home until it's installed (offline, Home
+ * stays usable).
  */
 public final class Updater {
 
@@ -39,6 +40,7 @@ public final class Updater {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean busy;
     private android.app.Dialog required;
+    private boolean silentFailed;
 
     Updater(Activity act) {
         this.act = act;
@@ -98,11 +100,49 @@ public final class Updater {
             return;
         }
         if (required != null && required.isShowing()) return;
+        if (!silentFailed) {
+            installSilently(base);
+            return;
+        }
         // Required: one button, and Back can't close it. Backing out of Android's installer returns to
         // Home, which checks again and shows this again.
         required = GlassMenu.message(act, act.getString(R.string.update_required), act.getString(R.string.update_required_msg),
                 new String[]{act.getString(R.string.update_install)}, which -> install(base));
         required.setCancelable(false);
+    }
+
+    /**
+     * Downloads the update and installs it with the shell's package manager: no screen at all. Android
+     * restarts TV Home on the new version. Any failure falls back to the required screen.
+     */
+    private void installSilently(String base) {
+        busy = true;
+        String pkg = act.getPackageName();
+        new Thread(() -> {
+            boolean ok = false;
+            java.io.File dir = act.getExternalFilesDir(null);   // the shell can read here, not the private cache
+            try (AdbSelf adb = dir == null || !AdbSelf.ready(act) ? null : AdbSelf.connect(act, SelfSetup.PORT, 10_000, () -> {
+            })) {
+                if (adb != null) {
+                    java.io.File apk = new java.io.File(dir, "update.apk");
+                    download(base + "tvhome-update.apk", base + "tvhome.apk", apk, null);
+                    verify(act.getPackageManager(), apk, pkg);
+                    // -i: TV Home becomes the installer of record, so its own later installs need no prompt
+                    // (plain install if this Android refuses that).
+                    String path = "'" + apk.getPath() + "'";
+                    ok = adb.shell("pm install -r -i " + pkg + " " + path + " 2>&1 || pm install -r " + path + " 2>&1").contains("Success");
+                    //noinspection ResultOfMethodCallIgnored
+                    apk.delete();
+                }
+            } catch (Exception ignored) {
+            }
+            if (ok) return;   // Android is replacing TV Home now
+            main.post(() -> {
+                busy = false;
+                silentFailed = true;
+                check(false);
+            });
+        }, "update-silent").start();
     }
 
     private void install(String base) {
@@ -145,33 +185,7 @@ public final class Updater {
                 }
                 // Downloaded to TV Home's private storage first and checked there, then handed over.
                 java.io.File apk = new java.io.File(act.getCacheDir(), "download.apk");
-                HttpURLConnection c;
-                try {
-                    c = open(url);
-                } catch (IOException e) {
-                    if (fallbackUrl == null) throw e;
-                    c = open(fallbackUrl);
-                }
-                long total = c.getContentLengthLong();
-                try (InputStream in = c.getInputStream(); OutputStream out = new java.io.FileOutputStream(apk)) {
-                    byte[] buf = new byte[64 * 1024];
-                    long done = 0;
-                    int n, shown = -1;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        done += n;
-                        if (done > MAX_APK) throw new IOException("download too large");
-                        if (total > 0) {
-                            int pct = (int) (done * 100 / total);
-                            if (pct != shown) {
-                                shown = pct;
-                                main.post(() -> progress.set(pct + "%"));
-                            }
-                        }
-                    }
-                } finally {
-                    c.disconnect();
-                }
+                download(url, fallbackUrl, apk, pct -> main.post(() -> progress.set(pct + "%")));
                 verify(pm, apk, packageName);
                 id = pi.createSession(params);
                 try (PackageInstaller.Session session = pi.openSession(id)) {
@@ -208,6 +222,35 @@ public final class Updater {
                 if (err != null && act.getPackageName().equals(packageName)) check(false);   // TV Home's own update: ask again
             });
         }, "update-download").start();
+    }
+
+    /** Downloads {@code url} (or {@code fallbackUrl}) to {@code apk}; {@code percent} may be null. */
+    private static void download(String url, String fallbackUrl, java.io.File apk,
+                                 java.util.function.IntConsumer percent) throws IOException {
+        HttpURLConnection c;
+        try {
+            c = open(url);
+        } catch (IOException e) {
+            if (fallbackUrl == null) throw e;
+            c = open(fallbackUrl);
+        }
+        long total = c.getContentLengthLong();
+        try (InputStream in = c.getInputStream(); OutputStream out = new java.io.FileOutputStream(apk)) {
+            byte[] buf = new byte[64 * 1024];
+            long done = 0;
+            int n, shown = -1;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                done += n;
+                if (done > MAX_APK) throw new IOException("download too large");
+                if (percent != null && total > 0) {
+                    int pct = (int) (done * 100 / total);
+                    if (pct != shown) percent.accept(shown = pct);
+                }
+            }
+        } finally {
+            c.disconnect();
+        }
     }
 
     private void toast(String text) {
