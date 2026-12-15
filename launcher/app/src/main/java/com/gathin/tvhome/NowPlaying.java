@@ -1409,6 +1409,11 @@ final class NowPlaying {
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(12000);
                 connection.setRequestProperty("Accept", "application/json");
+                String configuredKey = act.getSharedPreferences("spotify_canvas", Context.MODE_PRIVATE)
+                        .getString("api_key", canvasApiKey);
+                if (!TextUtils.isEmpty(configuredKey)) {
+                    connection.setRequestProperty("X-Canvas-Key", configuredKey.trim());
+                }
                 int status = connection.getResponseCode();
                 android.util.Log.i("TvHome.Canvas", "Canvas API response status=" + status);
                 SpotifyCanvasDiagnostics.api("HTTP " + status);
