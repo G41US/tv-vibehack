@@ -93,7 +93,7 @@ final class Config {
         String vpn = res.getString(R.string.vpn_app).trim();
         boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
         int background = 0xFF000000;
-        String spotifyCanvasUrl = "";
+        String spotifyCanvasUrl = "https://tvhome-spotify-canvas.onrender.com";
         String spotifyCanvasKey = "";
         boolean applied = false;
 
