@@ -1295,9 +1295,21 @@ final class NowPlaying {
     /** Spotify Canvas is optional: failures always leave the normal album-art UI intact. */
     private String spotifyTrackId(MediaMetadata md) {
         if (md == null || current == null || !"com.spotify.music".equals(current.getPackageName())) return "";
+        String descriptionId = "";
+        String descriptionUri = "";
+        try {
+            android.media.MediaDescription description = md.getDescription();
+            if (description != null) {
+                descriptionId = description.getMediaId();
+                Uri mediaUri = description.getMediaUri();
+                descriptionUri = mediaUri != null ? mediaUri.toString() : "";
+            }
+        } catch (Exception ignored) {}
         String[] candidates = {
                 md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
-                md.getString(MediaMetadata.METADATA_KEY_MEDIA_URI)
+                md.getString(MediaMetadata.METADATA_KEY_MEDIA_URI),
+                descriptionId,
+                descriptionUri
         };
         for (String value : candidates) {
             if (TextUtils.isEmpty(value)) continue;
@@ -1384,12 +1396,15 @@ final class NowPlaying {
             setCanvasVideo(canvasVideo, activeCanvasUrl, available && playing);
         }
         if (fullCanvasVideo != null) {
-            boolean showFull = available && full != null && full.d != null
-                    && (full.song == null);
-            fullCanvasVideo.setVisibility(showFull ? View.VISIBLE : View.GONE);
-            if (full != null && full.cover != null) full.cover.setVisibility(showFull || full.song != null ? View.GONE : View.VISIBLE);
-            setCanvasVideo(fullCanvasVideo, activeCanvasUrl, showFull && playing);
-            fullCanvasVideo.setVisibility(showFull && !TextUtils.isEmpty(activeCanvasUrl) ? View.VISIBLE : View.GONE);
+            boolean dialogOpen = full != null && full.d != null;
+            boolean showFull = available && dialogOpen && full.song == null;
+            if (dialogOpen) {
+                if (full.cover != null) full.cover.setVisibility(showFull || full.song != null ? View.GONE : View.VISIBLE);
+                setCanvasVideo(fullCanvasVideo, activeCanvasUrl, showFull && playing);
+                fullCanvasVideo.setVisibility(showFull ? View.VISIBLE : View.GONE);
+            } else {
+                fullCanvasVideo.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -1404,7 +1419,6 @@ final class NowPlaying {
         if (!videoUrl.equals(view.getTag())) {
             view.setTag(videoUrl);
             view.setVisibility(View.VISIBLE);
-            view.setVideoURI(Uri.parse(videoUrl));
             view.setOnPreparedListener(mp -> {
                 mp.setLooping(true);
                 mp.setVolume(0f, 0f);
@@ -1418,6 +1432,7 @@ final class NowPlaying {
                 if (view == fullCanvasVideo && full != null && full.cover != null) full.cover.setVisibility(View.VISIBLE);
                 return true;
             });
+            view.setVideoURI(Uri.parse(videoUrl));
         } else if (play && !view.isPlaying()) {
             try { view.start(); } catch (Exception ignored) {}
         } else if (!play && view.isPlaying()) {
