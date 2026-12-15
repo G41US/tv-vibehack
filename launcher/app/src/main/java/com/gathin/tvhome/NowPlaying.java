@@ -1389,6 +1389,7 @@ final class NowPlaying {
             fullCanvasVideo.setVisibility(showFull ? View.VISIBLE : View.GONE);
             if (full != null && full.cover != null) full.cover.setVisibility(showFull || full.song != null ? View.GONE : View.VISIBLE);
             setCanvasVideo(fullCanvasVideo, activeCanvasUrl, showFull && playing);
+            fullCanvasVideo.setVisibility(showFull && !TextUtils.isEmpty(activeCanvasUrl) ? View.VISIBLE : View.GONE);
         }
     }
 
