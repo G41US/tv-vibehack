@@ -18,7 +18,7 @@ export async function getCanvases(trackUri) {
       timeout: 15000,
       headers: {
         Accept: "application/protobuf",
-        "Content-Type": "application/x-protobuf",
+        "Content-Type": "application/x-www-form-urlencoded",
         "Accept-Language": "en",
         "User-Agent": "Spotify/9.0.34.593 iOS/18.4 (iPhone15,3)",
         Authorization: `Bearer ${accessToken}`
