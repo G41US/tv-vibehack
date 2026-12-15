@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { getCanvases } from "./spotifyCanvasService.js";
 
@@ -9,7 +10,8 @@ app.disable("x-powered-by");
 app.get("/health", (_req, res) => res.json({ status: "ok", configured: Boolean(process.env.SP_DC && apiKey) }));
 
 app.get("/api/canvas", async (req, res) => {
-  if (apiKey && req.get("X-Canvas-Key") !== apiKey) {
+  if (!apiKey) return res.status(503).json({ error: "Canvas API key is not configured" });
+  if (req.get("X-Canvas-Key") !== apiKey) {
     return res.status(401).json({ error: "Unauthorized" });
   }
   const trackId = String(req.query.trackId || "");
