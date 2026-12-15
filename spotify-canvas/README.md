@@ -26,3 +26,18 @@ Deploy this directory as a Node service (set the service root to `spotify-canvas
 ## Prototype boundary
 
 This commit adds the isolated lookup service only. It does not yet change TV Home's Android player. The next integration step is to read Spotify's track URI from the media session, query this service, and play the returned MP4 in the Now Playing UI with album art as fallback.
+
+## TV Home Android client configuration
+
+The launcher reads these optional keys from its existing `config.json` overlay in its external files directory:
+
+```json
+{
+  "spotify_canvas_url": "https://your-canvas-service.example",
+  "spotify_canvas_key": "your-long-random-api-key"
+}
+```
+
+The endpoint is the base URL (do not append `/api/canvas`). The API key must match `CANVAS_API_KEY` on the service. Keep this file private: the key is extractable from a device where the launcher is installed. For a public distribution build, prefer a per-device or short-lived authorization design rather than sharing one permanent key with every installation.
+
+The current Android client only queries Canvas when the active media session belongs to Spotify and exposes a Spotify track URI/ID in its media metadata. Canvas videos are muted and looped; album art remains the fallback for tracks without Canvas, failed lookups, or playback errors.
