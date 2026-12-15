@@ -1307,7 +1307,10 @@ final class NowPlaying {
 
     /** Spotify Canvas is optional: failures always leave the normal album-art UI intact. */
     private String spotifyTrackId(MediaMetadata md) {
-        if (md == null || current == null || !"com.spotify.music".equals(current.getPackageName())) return "";
+        if (md == null || current == null) return "";
+        // Spotify on Android TV uses a different package name from Spotify on phones.
+        String pkg = current.getPackageName();
+        if (!"com.spotify.music".equals(pkg) && !"com.spotify.tv.android".equals(pkg)) return "";
         String descriptionId = "";
         String descriptionUri = "";
         try {
