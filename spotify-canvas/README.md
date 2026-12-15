@@ -17,6 +17,8 @@ The service does not include a Spotify cookie. Do not paste one into source code
 - `GET /health`
 - `GET /api/canvas?trackId=<22-character-track-id>` with header `X-Canvas-Key: <CANVAS_API_KEY>`
 
+The route returns HTTP 503 when `CANVAS_API_KEY` is missing and HTTP 401 when the request header is absent or does not match. The key is compared in constant time.
+
 Only Canvas URLs on Spotify's `canvaz.scdn.co` host are returned. A 404 means that track has no Canvas result. The endpoint returns metadata only; TV Home is responsible for video playback and falling back to album art.
 
 ## Deployment
@@ -38,6 +40,6 @@ The launcher reads these optional keys from its existing `config.json` overlay i
 }
 ```
 
-The endpoint is the base URL (do not append `/api/canvas`). The API key must match `CANVAS_API_KEY` on the service. Keep this file private: the key is extractable from a device where the launcher is installed. For a public distribution build, prefer a per-device or short-lived authorization design rather than sharing one permanent key with every installation.
+The endpoint is the base URL (do not append `/api/canvas`). The API key must match `CANVAS_API_KEY` on the service. You can enter it on the TV from **TV Home → Settings → Music → Spotify Canvas diagnostics → Canvas API key**; TV Home stores it in private app preferences and sends it as `X-Canvas-Key` on each lookup. Alternatively, the optional `spotify_canvas_key` config.json value remains supported. The key is extractable from a device where the launcher is installed, so this is a practical shared-key gate for a private installation, not a strong per-user security boundary. For public distribution, use per-device or short-lived authorization.
 
 The current Android client only queries Canvas when the active media session belongs to Spotify and exposes a Spotify track URI/ID in its media metadata. Canvas videos are muted and looped; album art remains the fallback for tracks without Canvas, failed lookups, or playback errors.
