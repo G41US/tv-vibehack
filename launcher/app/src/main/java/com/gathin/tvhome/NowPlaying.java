@@ -141,9 +141,10 @@ final class NowPlaying {
         this.density = act.getResources().getDisplayMetrics().density;
         this.canvasEndpoint = config != null ? config.spotifyCanvasUrl : "";
         this.canvasApiKey = config != null ? config.spotifyCanvasKey : "";
+        String host = TextUtils.isEmpty(this.canvasEndpoint) ? "none" : Uri.parse(this.canvasEndpoint).getHost();
+        SpotifyCanvasDiagnostics.endpoint(!TextUtils.isEmpty(this.canvasEndpoint), host);
         android.util.Log.i("TvHome.Canvas", "initialized endpointConfigured="
-                + !TextUtils.isEmpty(this.canvasEndpoint)
-                + " endpointHost=" + (TextUtils.isEmpty(this.canvasEndpoint) ? "none" : Uri.parse(this.canvasEndpoint).getHost()));
+                + !TextUtils.isEmpty(this.canvasEndpoint) + " endpointHost=" + host);
     }
 
     private int dp(float v) {
@@ -1312,10 +1313,16 @@ final class NowPlaying {
 
     /** Spotify Canvas is optional: failures always leave the normal album-art UI intact. */
     private String spotifyTrackId(MediaMetadata md) {
-        if (md == null || current == null) return "";
+        if (md == null || current == null) {
+            SpotifyCanvasDiagnostics.track(false, "No metadata or active session");
+            return "";
+        }
         // Spotify on Android TV uses a different package name from Spotify on phones.
         String pkg = current.getPackageName();
-        if (!"com.spotify.music".equals(pkg) && !"com.spotify.tv.android".equals(pkg)) return "";
+        if (!"com.spotify.music".equals(pkg) && !"com.spotify.tv.android".equals(pkg)) {
+            SpotifyCanvasDiagnostics.track(false, "Active app is not a supported Spotify package");
+            return "";
+        }
         String descriptionId = "";
         String descriptionUri = "";
         try {
@@ -1339,11 +1346,13 @@ final class NowPlaying {
                     .matcher(value);
             if (m.find()) {
                 String id = m.group(1);
+                SpotifyCanvasDiagnostics.track(true, "Spotify metadata contains a 22-character ID");
                 android.util.Log.d("TvHome.Canvas", "track id extracted from Spotify metadata; sourceLength="
                         + value.length() + " id=" + id);
                 return id;
             }
         }
+        SpotifyCanvasDiagnostics.track(false, "Spotify session metadata has no recognizable track ID");
         android.util.Log.w("TvHome.Canvas", "Spotify session has no recognizable track id"
                 + " mediaIdPresent=" + !TextUtils.isEmpty(candidates[0])
                 + " mediaUriPresent=" + !TextUtils.isEmpty(candidates[1])
@@ -1359,6 +1368,9 @@ final class NowPlaying {
                 + " endpointConfigured=" + !TextUtils.isEmpty(canvasEndpoint)
                 + " trackIdPresent=" + !trackId.isEmpty());
         if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint)) {
+            String reason = trackId.isEmpty() ? "Skipped · Spotify track ID unavailable" : "Skipped · server endpoint missing";
+            SpotifyCanvasDiagnostics.api(reason);
+            SpotifyCanvasDiagnostics.canvas("No Canvas URL returned");
             android.util.Log.w("TvHome.Canvas", "Canvas lookup skipped: "
                     + (trackId.isEmpty() ? "track id unavailable" : "endpoint missing"));
             requestedCanvasTrack = "";
@@ -1372,10 +1384,14 @@ final class NowPlaying {
             return;
         }
         requestedCanvasTrack = trackId;
+        SpotifyCanvasDiagnostics.api("Requesting Canvas server…");
+        SpotifyCanvasDiagnostics.canvas("Waiting for server response");
         String cached = canvasCache.get(trackId);
         if (cached != null) {
             activeCanvasTrack = trackId;
             activeCanvasUrl = cached;
+            SpotifyCanvasDiagnostics.api("Success · cached result");
+            SpotifyCanvasDiagnostics.canvas("Canvas URL found (cached)");
             showCanvasOnViews();
             return;
         }
@@ -1395,6 +1411,7 @@ final class NowPlaying {
                 connection.setRequestProperty("Accept", "application/json");
                 int status = connection.getResponseCode();
                 android.util.Log.i("TvHome.Canvas", "Canvas API response status=" + status);
+                SpotifyCanvasDiagnostics.api("HTTP " + status);
                 InputStreamReader stream = new InputStreamReader(
                         status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream(), "UTF-8");
                 StringBuilder body = new StringBuilder();
@@ -1408,15 +1425,20 @@ final class NowPlaying {
                     Uri uri = Uri.parse(candidate);
                     if ("https".equalsIgnoreCase(uri.getScheme()) && "canvaz.scdn.co".equalsIgnoreCase(uri.getHost())) {
                         result = candidate;
+                        SpotifyCanvasDiagnostics.canvas("Canvas URL received");
                         android.util.Log.i("TvHome.Canvas", "Canvas URL received for track " + trackId);
                     } else {
+                        SpotifyCanvasDiagnostics.canvas("No Canvas URL in server response");
                         android.util.Log.w("TvHome.Canvas", "API returned no accepted Canvas URL; responseKeys="
                                 + response.names());
                     }
                 } else {
+                    SpotifyCanvasDiagnostics.canvas("Server returned HTTP " + status);
                     android.util.Log.w("TvHome.Canvas", "Canvas API non-200 response body=" + body);
                 }
             } catch (Exception error) {
+                SpotifyCanvasDiagnostics.api("Request failed · " + error.getClass().getSimpleName());
+                SpotifyCanvasDiagnostics.canvas("Request failed · " + error.getMessage());
                 android.util.Log.e("TvHome.Canvas", "Canvas request failed: "
                         + error.getClass().getSimpleName() + ": " + error.getMessage());
             } finally {
@@ -1429,6 +1451,7 @@ final class NowPlaying {
                 activeCanvasTrack = trackId;
                 activeCanvasUrl = found;
                 if (!found.isEmpty()) canvasCache.put(trackId, found);
+                if (found.isEmpty()) SpotifyCanvasDiagnostics.canvas("No Canvas URL for this track");
                 android.util.Log.i("TvHome.Canvas", "Canvas resolution finished track=" + trackId
                         + " available=" + !found.isEmpty());
                 showCanvasOnViews();
@@ -1458,6 +1481,7 @@ final class NowPlaying {
     private void setCanvasVideo(VideoView view, String videoUrl, boolean play) {
         if (view == null) return;
         if (TextUtils.isEmpty(videoUrl)) {
+            if (view == canvasVideo || view == fullCanvasVideo) SpotifyCanvasDiagnostics.video("Waiting for Canvas URL");
             try { view.stopPlayback(); } catch (Exception ignored) {}
             view.setTag(null);
             view.setVisibility(View.GONE);
@@ -1467,6 +1491,7 @@ final class NowPlaying {
             view.setTag(videoUrl);
             view.setVisibility(View.VISIBLE);
             view.setOnPreparedListener(mp -> {
+                SpotifyCanvasDiagnostics.video("Prepared · Canvas video is playable");
                 mp.setLooping(true);
                 mp.setVolume(0f, 0f);
                 boolean shouldPlay = current != null && current.getPlaybackState() != null
@@ -1475,6 +1500,7 @@ final class NowPlaying {
                 else view.pause();
             });
             view.setOnErrorListener((mp, what, extra) -> {
+                SpotifyCanvasDiagnostics.video("Playback error · what=" + what + ", extra=" + extra);
                 android.util.Log.e("TvHome.Canvas", "Canvas video playback error what=" + what + " extra=" + extra);
                 view.setVisibility(View.GONE);
                 view.setTag(null);
@@ -1689,6 +1715,17 @@ final class NowPlaying {
         }
     }
 
+    private static String playbackStateName(int state) {
+        switch (state) {
+            case PlaybackState.STATE_PLAYING: return "Playing";
+            case PlaybackState.STATE_PAUSED: return "Paused";
+            case PlaybackState.STATE_BUFFERING: return "Buffering";
+            case PlaybackState.STATE_STOPPED: return "Stopped";
+            case PlaybackState.STATE_NONE: return "Idle";
+            default: return "State " + state;
+        }
+    }
+
     private void refresh() {
         MediaController pick = null;
         if (msm != null) {
@@ -1718,6 +1755,11 @@ final class NowPlaying {
             current = pick;
             current.registerCallback(callback, handler);
         }
+        PlaybackState selectedState = current != null ? current.getPlaybackState() : null;
+        String selectedPackage = current != null ? current.getPackageName() : null;
+        String selectedStatus = selectedState == null ? "Session found · state unavailable"
+                : "Session found · " + playbackStateName(selectedState.getState());
+        SpotifyCanvasDiagnostics.mediaSession(selectedPackage, current == null ? "No active media session" : selectedStatus);
         render();
     }
 
