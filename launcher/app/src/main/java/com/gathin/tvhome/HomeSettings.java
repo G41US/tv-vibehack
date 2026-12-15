@@ -207,11 +207,13 @@ final class HomeSettings {
             flip(act, "lyrics_on");
             music(2);
         }));
+        rows.add(new GlassMenu.Row(R.drawable.ic_s_tune, "Spotify Canvas diagnostics", "View status",
+                () -> SpotifyCanvasDiagnostics.show(act)));
         boolean mood = moodOn(act);
         rows.add(new GlassMenu.Row(R.drawable.ic_m_wallpaper, s(R.string.hs_mood), onOff(mood), () -> {
             flip(act, "mood");
             act.refreshNowPlaying();
-            music(3);
+            music(4);
         }));
         boolean popup = SongPopup.on(act);
         rows.add(new GlassMenu.Row(R.drawable.ic_s_sound, s(R.string.hs_song_popup), onOff(popup), () -> {
