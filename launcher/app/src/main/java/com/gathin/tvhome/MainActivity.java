@@ -350,7 +350,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         weatherBlock.setFocusable(weatherView.getVisibility() == View.VISIBLE);
 
         // Now playing card under the top bar (music or video playing in another app).
-        nowPlaying = new NowPlaying(this);
+        nowPlaying = new NowPlaying(this, cfg);
         nowPlaying.attach(root, findViewById(R.id.topButtons));
         // Album colour lighting, over the wallpaper and under everything else.
         mood = new MoodLight(this, density);
