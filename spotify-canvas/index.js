@@ -4,16 +4,11 @@ import { getCanvases } from "./spotifyCanvasService.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const apiKey = process.env.CANVAS_API_KEY || "";
 
 app.disable("x-powered-by");
-app.get("/health", (_req, res) => res.json({ status: "ok", configured: Boolean(process.env.SP_DC && apiKey) }));
+app.get("/health", (_req, res) => res.json({ status: "ok", configured: Boolean(process.env.SP_DC) }));
 
 app.get("/api/canvas", async (req, res) => {
-  if (!apiKey) return res.status(503).json({ error: "Canvas API key is not configured" });
-  if (req.get("X-Canvas-Key") !== apiKey) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
   const trackId = String(req.query.trackId || "");
   if (!/^[A-Za-z0-9]{22}$/.test(trackId)) {
     return res.status(400).json({ error: "trackId must be a Spotify track ID" });
