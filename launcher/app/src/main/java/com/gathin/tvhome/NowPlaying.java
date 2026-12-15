@@ -141,6 +141,9 @@ final class NowPlaying {
         this.density = act.getResources().getDisplayMetrics().density;
         this.canvasEndpoint = config != null ? config.spotifyCanvasUrl : "";
         this.canvasApiKey = config != null ? config.spotifyCanvasKey : "";
+        android.util.Log.i("TvHome.Canvas", "initialized endpointConfigured="
+                + !TextUtils.isEmpty(this.canvasEndpoint)
+                + " endpointHost=" + (TextUtils.isEmpty(this.canvasEndpoint) ? "none" : Uri.parse(this.canvasEndpoint).getHost()));
     }
 
     private int dp(float v) {
@@ -850,6 +853,8 @@ final class NowPlaying {
             // fallback when this track has no Canvas; album art is the fallback when neither exists.
             boolean canvasVisible = !TextUtils.isEmpty(activeCanvasUrl);
             boolean wantLyrics = song != null && !canvasVisible;
+            android.util.Log.d("TvHome.Canvas", "full player stage canvas=" + canvasVisible
+                    + " lyrics=" + wantLyrics + " trackRequested=" + !requestedCanvasTrack.isEmpty());
             boolean wasLyrics = lyricsScroll.getVisibility() == View.VISIBLE;
             boolean wasCanvas = fullCanvasVideo != null && fullCanvasVideo.getVisibility() == View.VISIBLE;
 
@@ -1332,14 +1337,30 @@ final class NowPlaying {
             java.util.regex.Matcher m = java.util.regex.Pattern
                     .compile("(?:spotify:track:|track/)?([A-Za-z0-9]{22})")
                     .matcher(value);
-            if (m.find()) return m.group(1);
+            if (m.find()) {
+                String id = m.group(1);
+                android.util.Log.d("TvHome.Canvas", "track id extracted from Spotify metadata; sourceLength="
+                        + value.length() + " id=" + id);
+                return id;
+            }
         }
+        android.util.Log.w("TvHome.Canvas", "Spotify session has no recognizable track id"
+                + " mediaIdPresent=" + !TextUtils.isEmpty(candidates[0])
+                + " mediaUriPresent=" + !TextUtils.isEmpty(candidates[1])
+                + " descriptionIdPresent=" + !TextUtils.isEmpty(candidates[2])
+                + " descriptionUriPresent=" + !TextUtils.isEmpty(candidates[3]));
         return "";
     }
 
     private void updateCanvas(MediaMetadata md) {
+        String pkg = current != null ? current.getPackageName() : "none";
         String trackId = spotifyTrackId(md);
+        android.util.Log.d("TvHome.Canvas", "update requested package=" + pkg
+                + " endpointConfigured=" + !TextUtils.isEmpty(canvasEndpoint)
+                + " trackIdPresent=" + !trackId.isEmpty());
         if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint)) {
+            android.util.Log.w("TvHome.Canvas", "Canvas lookup skipped: "
+                    + (trackId.isEmpty() ? "track id unavailable" : "endpoint missing"));
             requestedCanvasTrack = "";
             activeCanvasTrack = "";
             activeCanvasUrl = "";
@@ -1373,20 +1394,31 @@ final class NowPlaying {
                 connection.setReadTimeout(12000);
                 connection.setRequestProperty("Accept", "application/json");
                 int status = connection.getResponseCode();
+                android.util.Log.i("TvHome.Canvas", "Canvas API response status=" + status);
+                InputStreamReader stream = new InputStreamReader(
+                        status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream(), "UTF-8");
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(stream)) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
                 if (status == HttpURLConnection.HTTP_OK) {
-                    StringBuilder body = new StringBuilder();
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
-                        String line;
-                        while ((line = reader.readLine()) != null) body.append(line);
-                    }
-                    String candidate = new JSONObject(body.toString()).optString("canvasUrl", "");
+                    JSONObject response = new JSONObject(body.toString());
+                    String candidate = response.optString("canvasUrl", "");
                     Uri uri = Uri.parse(candidate);
                     if ("https".equalsIgnoreCase(uri.getScheme()) && "canvaz.scdn.co".equalsIgnoreCase(uri.getHost())) {
                         result = candidate;
+                        android.util.Log.i("TvHome.Canvas", "Canvas URL received for track " + trackId);
+                    } else {
+                        android.util.Log.w("TvHome.Canvas", "API returned no accepted Canvas URL; responseKeys="
+                                + response.names());
                     }
+                } else {
+                    android.util.Log.w("TvHome.Canvas", "Canvas API non-200 response body=" + body);
                 }
-            } catch (Exception ignored) {
-                // Canvas is decorative; do not interrupt playback or show an error to the listener.
+            } catch (Exception error) {
+                android.util.Log.e("TvHome.Canvas", "Canvas request failed: "
+                        + error.getClass().getSimpleName() + ": " + error.getMessage());
             } finally {
                 if (connection != null) connection.disconnect();
             }
@@ -1397,6 +1429,8 @@ final class NowPlaying {
                 activeCanvasTrack = trackId;
                 activeCanvasUrl = found;
                 if (!found.isEmpty()) canvasCache.put(trackId, found);
+                android.util.Log.i("TvHome.Canvas", "Canvas resolution finished track=" + trackId
+                        + " available=" + !found.isEmpty());
                 showCanvasOnViews();
             });
         }, "spotify-canvas").start();
@@ -1441,6 +1475,7 @@ final class NowPlaying {
                 else view.pause();
             });
             view.setOnErrorListener((mp, what, extra) -> {
+                android.util.Log.e("TvHome.Canvas", "Canvas video playback error what=" + what + " extra=" + extra);
                 view.setVisibility(View.GONE);
                 view.setTag(null);
                 if (view == canvasVideo && art != null) art.setVisibility(View.VISIBLE);
