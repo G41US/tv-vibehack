@@ -24,6 +24,19 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.VideoView;
+import android.net.Uri;
+import android.media.MediaPlayer;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.List;
 
@@ -52,6 +65,10 @@ final class NowPlaying {
     private Bitmap lastCover;
     private boolean ticking;
     private ImageView art;
+    private VideoView canvasVideo, fullCanvasVideo;
+    private final String canvasEndpoint, canvasApiKey;
+    private final Map<String, String> canvasCache = new HashMap<>();
+    private String requestedCanvasTrack = "", activeCanvasTrack = "", activeCanvasUrl = "";
     private TextView title, subtitle;
     private Ticker ticker, subTicker;
     private ImageView playPause;
@@ -119,9 +136,11 @@ final class NowPlaying {
         (on ? mini : playPause).requestFocus();
     }
 
-    NowPlaying(Activity act) {
+    NowPlaying(Activity act, Config config) {
         this.act = act;
         this.density = act.getResources().getDisplayMetrics().density;
+        this.canvasEndpoint = config != null ? config.spotifyCanvasUrl : "";
+        this.canvasApiKey = config != null ? config.spotifyCanvasKey : "";
     }
 
     private int dp(float v) {
@@ -168,7 +187,12 @@ final class NowPlaying {
         info.setPadding(dp(4), dp(4), dp(4), dp(4));
         info.setOnClickListener(v -> openFull());   // OK on the song: the full-screen player
         info.setOnKeyListener((v, k, e) -> k == KeyEvent.KEYCODE_DPAD_LEFT && e.getAction() == KeyEvent.ACTION_DOWN);
-        info.addView(art, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        FrameLayout artSlot = new FrameLayout(act);
+        artSlot.addView(art, new FrameLayout.LayoutParams(dp(56), dp(56)));
+        canvasVideo = new VideoView(act);
+        canvasVideo.setVisibility(View.GONE);
+        artSlot.addView(canvasVideo, new FrameLayout.LayoutParams(dp(56), dp(56)));
+        info.addView(artSlot, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
         LinearLayout text = new LinearLayout(act);
         textCol = text;
@@ -648,6 +672,9 @@ final class NowPlaying {
         }
         if (current != null) current.unregisterCallback(callback);
         current = null;
+        activeCanvasTrack = requestedCanvasTrack = activeCanvasUrl = "";
+        if (canvasVideo != null) setCanvasVideo(canvasVideo, "", false);
+        if (fullCanvasVideo != null) setCanvasVideo(fullCanvasVideo, "", false);
         ticking = false;
         handler.removeCallbacks(tick);
         if (eq != null) eq.setPlaying(false);
@@ -819,19 +846,33 @@ final class NowPlaying {
         }
 
         private void showLyricsOrCover() {
-            // Lyrics whenever the song has them (the big cover moves beside the name); otherwise the cover.
-            boolean want = song != null;
-            boolean was = lyricsScroll.getVisibility() == View.VISIBLE;
-            lyricsScroll.setVisibility(want ? View.VISIBLE : View.GONE);
-            cover.setVisibility(want ? View.GONE : View.VISIBLE);
-            if (want != was) {
-                View in = want ? lyricsScroll : cover;
+            // Canvas takes over the same large left-hand stage used by lyrics. Lyrics remain the
+            // fallback when this track has no Canvas; album art is the fallback when neither exists.
+            boolean canvasVisible = !TextUtils.isEmpty(activeCanvasUrl);
+            boolean wantLyrics = song != null && !canvasVisible;
+            boolean wasLyrics = lyricsScroll.getVisibility() == View.VISIBLE;
+            boolean wasCanvas = fullCanvasVideo != null && fullCanvasVideo.getVisibility() == View.VISIBLE;
+
+            lyricsScroll.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+            if (fullCanvasVideo != null) {
+                fullCanvasVideo.setVisibility(canvasVisible ? View.VISIBLE : View.GONE);
+                setCanvasVideo(fullCanvasVideo, activeCanvasUrl, canvasVisible && playingNow());
+            }
+            cover.setVisibility((wantLyrics || canvasVisible) ? View.GONE : View.VISIBLE);
+
+            if (wantLyrics != wasLyrics) {
+                View in = wantLyrics ? lyricsScroll : cover;
                 in.setAlpha(0f);
                 in.animate().alpha(1f).setDuration(260).start();
             }
-            if (want != (smallCover.getVisibility() == View.VISIBLE)) {
-                smallCover.setVisibility(want ? View.VISIBLE : View.GONE);
-                if (want) {
+            if (canvasVisible && !wasCanvas && fullCanvasVideo != null) {
+                fullCanvasVideo.setAlpha(0f);
+                fullCanvasVideo.animate().alpha(1f).setDuration(260).start();
+            }
+
+            if (wantLyrics != (smallCover.getVisibility() == View.VISIBLE)) {
+                smallCover.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+                if (wantLyrics) {
                     smallCover.setAlpha(0f);
                     smallCover.setScaleX(0.85f);
                     smallCover.setScaleY(0.85f);
@@ -839,8 +880,8 @@ final class NowPlaying {
                 }
             }
             lyricsStatus.setVisibility(View.GONE);
-            lyricsLines.setVisibility(song != null ? View.VISIBLE : View.GONE);
-            if (want && song != null) followLyrics();
+            lyricsLines.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+            if (wantLyrics && song != null) followLyrics();
         }
 
         private final Runnable lyricsTick = new Runnable() {
@@ -914,6 +955,10 @@ final class NowPlaying {
             cover.setElevation(dp(30));
             FrameLayout left = new FrameLayout(act);
             left.addView(cover, new FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER_VERTICAL));
+            fullCanvasVideo = new VideoView(act);
+            fullCanvasVideo.setVisibility(View.GONE);
+            // Canvas uses the full lyrics-stage dimensions, so it occupies the same area lyrics use.
+            left.addView(fullCanvasVideo, new FrameLayout.LayoutParams(dp(400), dp(380), Gravity.CENTER_VERTICAL));
             lyricsScroll = new android.widget.ScrollView(act);
             lyricsScroll.setVerticalScrollBarEnabled(false);
             lyricsScroll.setFocusable(false);
@@ -1260,6 +1305,152 @@ final class NowPlaying {
         }
     }
 
+    /** Spotify Canvas is optional: failures always leave the normal album-art UI intact. */
+    private String spotifyTrackId(MediaMetadata md) {
+        if (md == null || current == null || !"com.spotify.music".equals(current.getPackageName())) return "";
+        String descriptionId = "";
+        String descriptionUri = "";
+        try {
+            android.media.MediaDescription description = md.getDescription();
+            if (description != null) {
+                descriptionId = description.getMediaId();
+                Uri mediaUri = description.getMediaUri();
+                descriptionUri = mediaUri != null ? mediaUri.toString() : "";
+            }
+        } catch (Exception ignored) {}
+        String[] candidates = {
+                md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
+                md.getString(MediaMetadata.METADATA_KEY_MEDIA_URI),
+                descriptionId,
+                descriptionUri
+        };
+        for (String value : candidates) {
+            if (TextUtils.isEmpty(value)) continue;
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?:spotify:track:|track/)?([A-Za-z0-9]{22})")
+                    .matcher(value);
+            if (m.find()) return m.group(1);
+        }
+        return "";
+    }
+
+    private void updateCanvas(MediaMetadata md) {
+        String trackId = spotifyTrackId(md);
+        if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint) || TextUtils.isEmpty(canvasApiKey)) {
+            requestedCanvasTrack = "";
+            activeCanvasTrack = "";
+            activeCanvasUrl = "";
+            showCanvasOnViews();
+            return;
+        }
+        if (trackId.equals(requestedCanvasTrack)) {
+            if (trackId.equals(activeCanvasTrack)) showCanvasOnViews();
+            return;
+        }
+        requestedCanvasTrack = trackId;
+        String cached = canvasCache.get(trackId);
+        if (cached != null) {
+            activeCanvasTrack = trackId;
+            activeCanvasUrl = cached;
+            showCanvasOnViews();
+            return;
+        }
+        activeCanvasTrack = trackId;
+        activeCanvasUrl = "";
+        showCanvasOnViews();
+        final String endpoint = canvasEndpoint.replaceAll("/+$", "");
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            String result = "";
+            try {
+                String query = endpoint + "/api/canvas?trackId=" + URLEncoder.encode(trackId, "UTF-8");
+                connection = (HttpURLConnection) new URL(query).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(12000);
+                connection.setRequestProperty("X-Canvas-Key", canvasApiKey);
+                connection.setRequestProperty("Accept", "application/json");
+                int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_OK) {
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    String candidate = new JSONObject(body.toString()).optString("canvasUrl", "");
+                    Uri uri = Uri.parse(candidate);
+                    if ("https".equalsIgnoreCase(uri.getScheme()) && "canvaz.scdn.co".equalsIgnoreCase(uri.getHost())) {
+                        result = candidate;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Canvas is decorative; do not interrupt playback or show an error to the listener.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final String found = result;
+            handler.post(() -> {
+                if (current == null || !trackId.equals(spotifyTrackId(current.getMetadata()))
+                        || !trackId.equals(requestedCanvasTrack)) return;
+                activeCanvasTrack = trackId;
+                activeCanvasUrl = found;
+                if (!found.isEmpty()) canvasCache.put(trackId, found);
+                showCanvasOnViews();
+            });
+        }, "spotify-canvas").start();
+    }
+
+    private void showCanvasOnViews() {
+        boolean available = !TextUtils.isEmpty(activeCanvasUrl);
+        boolean playing = current != null && current.getPlaybackState() != null
+                && current.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
+        if (canvasVideo != null) {
+            art.setVisibility(available ? View.GONE : View.VISIBLE);
+            setCanvasVideo(canvasVideo, activeCanvasUrl, available && playing);
+        }
+        if (fullCanvasVideo != null) {
+            boolean dialogOpen = full != null && full.d != null;
+            if (dialogOpen) {
+                full.showLyricsOrCover();
+            } else {
+                fullCanvasVideo.setVisibility(View.GONE);
+                setCanvasVideo(fullCanvasVideo, "", false);
+            }
+        }
+    }
+
+    private void setCanvasVideo(VideoView view, String videoUrl, boolean play) {
+        if (view == null) return;
+        if (TextUtils.isEmpty(videoUrl)) {
+            try { view.stopPlayback(); } catch (Exception ignored) {}
+            view.setTag(null);
+            view.setVisibility(View.GONE);
+            return;
+        }
+        if (!videoUrl.equals(view.getTag())) {
+            view.setTag(videoUrl);
+            view.setVisibility(View.VISIBLE);
+            view.setOnPreparedListener(mp -> {
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                if (play) view.start();
+                else view.pause();
+            });
+            view.setOnErrorListener((mp, what, extra) -> {
+                view.setVisibility(View.GONE);
+                view.setTag(null);
+                if (view == canvasVideo && art != null) art.setVisibility(View.VISIBLE);
+                if (view == fullCanvasVideo && full != null && full.cover != null) full.cover.setVisibility(View.VISIBLE);
+                return true;
+            });
+            view.setVideoURI(Uri.parse(videoUrl));
+        } else if (play && !view.isPlaying()) {
+            try { view.start(); } catch (Exception ignored) {}
+        } else if (!play && view.isPlaying()) {
+            view.pause();
+        }
+    }
+
     /** The song's cover; a linked one (SoundCloud and others) is fetched and the card redrawn when it arrives. */
     private Bitmap coverOf(MediaMetadata md) {
         return CoverArt.of(act, md, () -> {
@@ -1534,6 +1725,7 @@ final class NowPlaying {
         String app = appName(current.getPackageName());
         final CharSequence line = TextUtils.isEmpty(who) ? app : who + "  ·  " + app;
         final CharSequence song = t;
+        updateCanvas(md);
         Bitmap cover = coverOf(md);
         final Bitmap pic = cover;
         Runnable apply = () -> {
@@ -1585,6 +1777,7 @@ final class NowPlaying {
         if (mood != null && lastCover != null) mood.on(glowColor, secondColor != 0 ? secondColor : glowColor,
                 state == PlaybackState.STATE_PLAYING);
         if (full != null) full.update(false);
+        showCanvasOnViews();
         updateProgress();
         if (!ticking) {
             ticking = true;
