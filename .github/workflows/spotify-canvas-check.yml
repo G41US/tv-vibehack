@@ -1,0 +1,30 @@
+name: Spotify Canvas prototype
+
+on:
+  push:
+    branches:
+      - feature/spotify-canvas-prototype
+    paths:
+      - "spotify-canvas/**"
+      - ".github/workflows/spotify-canvas-check.yml"
+  pull_request:
+    paths:
+      - "spotify-canvas/**"
+      - ".github/workflows/spotify-canvas-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spotify-canvas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --ignore-scripts
+      - run: node --check index.js
+      - run: node --check spotifyAuthService.js
+      - run: node --check spotifyCanvasService.js
+      - run: node --check proto/_canvas_pb.cjs
