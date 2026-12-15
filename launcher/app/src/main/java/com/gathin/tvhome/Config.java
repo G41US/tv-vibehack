@@ -48,11 +48,14 @@ final class Config {
     final File wallpaper;
     /** Whether the overlay file was present and parsed. */
     final boolean overlayApplied;
+    /** Optional private Canvas service endpoint and API key, supplied through config.json. */
+    final String spotifyCanvasUrl;
+    final String spotifyCanvasKey;
 
     private Config(List<String> dockApps, List<String> hiddenApps, String liveTvPackage, String liveTvAction,
                    String sourcePanelService, String sourcePanelAction, int columns, int rowsBelowDock,
                    boolean shamsiDate, String vpnApp, boolean showHomeSettingsShortcut, int backgroundColor,
-                   File wallpaper, boolean overlayApplied) {
+                   File wallpaper, boolean overlayApplied, String spotifyCanvasUrl, String spotifyCanvasKey) {
         this.dockApps = Collections.unmodifiableList(dockApps);
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.liveTvPackage = liveTvPackage;
@@ -67,6 +70,8 @@ final class Config {
         this.backgroundColor = backgroundColor;
         this.wallpaper = wallpaper;
         this.overlayApplied = overlayApplied;
+        this.spotifyCanvasUrl = spotifyCanvasUrl;
+        this.spotifyCanvasKey = spotifyCanvasKey;
     }
 
     /** The folder the theme tools push into; null when external storage is unavailable. */
@@ -88,6 +93,8 @@ final class Config {
         String vpn = res.getString(R.string.vpn_app).trim();
         boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
         int background = 0xFF000000;
+        String spotifyCanvasUrl = "";
+        String spotifyCanvasKey = "";
         boolean applied = false;
 
         File dir = dir(ctx);
@@ -107,6 +114,8 @@ final class Config {
             vpn = string(json, "vpn_app", vpn);
             homeSettings = bool(json, "show_home_settings_shortcut", homeSettings);
             background = color(json, "background_color", background);
+            spotifyCanvasUrl = string(json, "spotify_canvas_url", spotifyCanvasUrl);
+            spotifyCanvasKey = string(json, "spotify_canvas_key", spotifyCanvasKey);
         }
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
@@ -115,7 +124,7 @@ final class Config {
 
         return new Config(dock, hidden, liveTv, liveTvAction, panelService, panelAction,
                 Math.max(1, columns), Math.max(0, rowsBelow), shamsi, vpn, homeSettings, background,
-                wallpaper, applied);
+                wallpaper, applied, spotifyCanvasUrl, spotifyCanvasKey);
     }
 
     /** Reads and parses the overlay; any problem means "no overlay", never a crash on the home screen. */
