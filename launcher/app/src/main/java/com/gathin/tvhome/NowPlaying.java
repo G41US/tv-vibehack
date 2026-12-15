@@ -1336,7 +1336,7 @@ final class NowPlaying {
 
     private void updateCanvas(MediaMetadata md) {
         String trackId = spotifyTrackId(md);
-        if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint) || TextUtils.isEmpty(canvasApiKey)) {
+        if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint)) {
             requestedCanvasTrack = "";
             activeCanvasTrack = "";
             activeCanvasUrl = "";
@@ -1368,7 +1368,6 @@ final class NowPlaying {
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(12000);
-                connection.setRequestProperty("X-Canvas-Key", canvasApiKey);
                 connection.setRequestProperty("Accept", "application/json");
                 int status = connection.getResponseCode();
                 if (status == HttpURLConnection.HTTP_OK) {
@@ -1433,7 +1432,9 @@ final class NowPlaying {
             view.setOnPreparedListener(mp -> {
                 mp.setLooping(true);
                 mp.setVolume(0f, 0f);
-                if (play) view.start();
+                boolean shouldPlay = current != null && current.getPlaybackState() != null
+                        && current.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
+                if (shouldPlay) view.start();
                 else view.pause();
             });
             view.setOnErrorListener((mp, what, extra) -> {
