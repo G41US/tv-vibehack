@@ -672,6 +672,9 @@ final class NowPlaying {
         }
         if (current != null) current.unregisterCallback(callback);
         current = null;
+        activeCanvasTrack = requestedCanvasTrack = activeCanvasUrl = "";
+        if (canvasVideo != null) setCanvasVideo(canvasVideo, "", false);
+        if (fullCanvasVideo != null) setCanvasVideo(fullCanvasVideo, "", false);
         ticking = false;
         handler.removeCallbacks(tick);
         if (eq != null) eq.setPlaying(false);
@@ -1289,6 +1292,138 @@ final class NowPlaying {
         }
     }
 
+    /** Spotify Canvas is optional: failures always leave the normal album-art UI intact. */
+    private String spotifyTrackId(MediaMetadata md) {
+        if (md == null || current == null || !"com.spotify.music".equals(current.getPackageName())) return "";
+        String[] candidates = {
+                md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
+                md.getString(MediaMetadata.METADATA_KEY_MEDIA_URI)
+        };
+        for (String value : candidates) {
+            if (TextUtils.isEmpty(value)) continue;
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?:spotify:track:|track/)?([A-Za-z0-9]{22})")
+                    .matcher(value);
+            if (m.find()) return m.group(1);
+        }
+        return "";
+    }
+
+    private void updateCanvas(MediaMetadata md) {
+        String trackId = spotifyTrackId(md);
+        if (trackId.isEmpty() || TextUtils.isEmpty(canvasEndpoint) || TextUtils.isEmpty(canvasApiKey)) {
+            requestedCanvasTrack = "";
+            activeCanvasTrack = "";
+            activeCanvasUrl = "";
+            showCanvasOnViews();
+            return;
+        }
+        if (trackId.equals(requestedCanvasTrack)) {
+            if (trackId.equals(activeCanvasTrack)) showCanvasOnViews();
+            return;
+        }
+        requestedCanvasTrack = trackId;
+        String cached = canvasCache.get(trackId);
+        if (cached != null) {
+            activeCanvasTrack = trackId;
+            activeCanvasUrl = cached;
+            showCanvasOnViews();
+            return;
+        }
+        activeCanvasTrack = trackId;
+        activeCanvasUrl = "";
+        showCanvasOnViews();
+        final String endpoint = canvasEndpoint.replaceAll("/+$", "");
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            String result = "";
+            try {
+                String query = endpoint + "/api/canvas?trackId=" + URLEncoder.encode(trackId, "UTF-8");
+                connection = (HttpURLConnection) new URL(query).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(12000);
+                connection.setRequestProperty("X-Canvas-Key", canvasApiKey);
+                connection.setRequestProperty("Accept", "application/json");
+                int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_OK) {
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    String candidate = new JSONObject(body.toString()).optString("canvasUrl", "");
+                    Uri uri = Uri.parse(candidate);
+                    if ("https".equalsIgnoreCase(uri.getScheme()) && "canvaz.scdn.co".equalsIgnoreCase(uri.getHost())) {
+                        result = candidate;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Canvas is decorative; do not interrupt playback or show an error to the listener.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final String found = result;
+            handler.post(() -> {
+                if (current == null || !trackId.equals(spotifyTrackId(current.getMetadata()))
+                        || !trackId.equals(requestedCanvasTrack)) return;
+                activeCanvasTrack = trackId;
+                activeCanvasUrl = found;
+                if (!found.isEmpty()) canvasCache.put(trackId, found);
+                showCanvasOnViews();
+            });
+        }, "spotify-canvas").start();
+    }
+
+    private void showCanvasOnViews() {
+        boolean available = !TextUtils.isEmpty(activeCanvasUrl);
+        boolean playing = current != null && current.getPlaybackState() != null
+                && current.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
+        if (canvasVideo != null) {
+            art.setVisibility(available ? View.GONE : View.VISIBLE);
+            setCanvasVideo(canvasVideo, activeCanvasUrl, available && playing);
+        }
+        if (fullCanvasVideo != null) {
+            boolean showFull = available && full != null && full.d != null
+                    && (full.song == null);
+            fullCanvasVideo.setVisibility(showFull ? View.VISIBLE : View.GONE);
+            if (full != null && full.cover != null) full.cover.setVisibility(showFull || full.song != null ? View.GONE : View.VISIBLE);
+            setCanvasVideo(fullCanvasVideo, activeCanvasUrl, showFull && playing);
+        }
+    }
+
+    private void setCanvasVideo(VideoView view, String videoUrl, boolean play) {
+        if (view == null) return;
+        if (TextUtils.isEmpty(videoUrl)) {
+            try { view.stopPlayback(); } catch (Exception ignored) {}
+            view.setTag(null);
+            view.setVisibility(View.GONE);
+            return;
+        }
+        if (!videoUrl.equals(view.getTag())) {
+            view.setTag(videoUrl);
+            view.setVisibility(View.VISIBLE);
+            view.setVideoURI(Uri.parse(videoUrl));
+            view.setOnPreparedListener(mp -> {
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                if (play) view.start();
+                else view.pause();
+            });
+            view.setOnErrorListener((mp, what, extra) -> {
+                view.setVisibility(View.GONE);
+                view.setTag(null);
+                if (view == canvasVideo && art != null) art.setVisibility(View.VISIBLE);
+                if (view == fullCanvasVideo && full != null && full.cover != null) full.cover.setVisibility(View.VISIBLE);
+                return true;
+            });
+        } else if (play && !view.isPlaying()) {
+            try { view.start(); } catch (Exception ignored) {}
+        } else if (!play && view.isPlaying()) {
+            view.pause();
+        }
+    }
+
     /** The song's cover; a linked one (SoundCloud and others) is fetched and the card redrawn when it arrives. */
     private Bitmap coverOf(MediaMetadata md) {
         return CoverArt.of(act, md, () -> {
@@ -1563,6 +1698,7 @@ final class NowPlaying {
         String app = appName(current.getPackageName());
         final CharSequence line = TextUtils.isEmpty(who) ? app : who + "  ·  " + app;
         final CharSequence song = t;
+        updateCanvas(md);
         Bitmap cover = coverOf(md);
         final Bitmap pic = cover;
         Runnable apply = () -> {
@@ -1614,6 +1750,7 @@ final class NowPlaying {
         if (mood != null && lastCover != null) mood.on(glowColor, secondColor != 0 ? secondColor : glowColor,
                 state == PlaybackState.STATE_PLAYING);
         if (full != null) full.update(false);
+        showCanvasOnViews();
         updateProgress();
         if (!ticking) {
             ticking = true;
