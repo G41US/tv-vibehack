@@ -846,21 +846,33 @@ final class NowPlaying {
         }
 
         private void showLyricsOrCover() {
-            // Lyrics whenever the song has them (the big cover moves beside the name); otherwise the cover.
-            boolean want = song != null;
-            boolean canvasVisible = !want && !activeCanvasUrl.isEmpty();
-            if (fullCanvasVideo != null) fullCanvasVideo.setVisibility(canvasVisible ? View.VISIBLE : View.GONE);
-            boolean was = lyricsScroll.getVisibility() == View.VISIBLE;
-            lyricsScroll.setVisibility(want ? View.VISIBLE : View.GONE);
-            cover.setVisibility((want || canvasVisible) ? View.GONE : View.VISIBLE);
-            if (want != was) {
-                View in = want ? lyricsScroll : cover;
+            // Canvas takes over the same large left-hand stage used by lyrics. Lyrics remain the
+            // fallback when this track has no Canvas; album art is the fallback when neither exists.
+            boolean canvasVisible = !TextUtils.isEmpty(activeCanvasUrl);
+            boolean wantLyrics = song != null && !canvasVisible;
+            boolean wasLyrics = lyricsScroll.getVisibility() == View.VISIBLE;
+            boolean wasCanvas = fullCanvasVideo != null && fullCanvasVideo.getVisibility() == View.VISIBLE;
+
+            lyricsScroll.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+            if (fullCanvasVideo != null) {
+                fullCanvasVideo.setVisibility(canvasVisible ? View.VISIBLE : View.GONE);
+                setCanvasVideo(fullCanvasVideo, activeCanvasUrl, canvasVisible && playingNow());
+            }
+            cover.setVisibility((wantLyrics || canvasVisible) ? View.GONE : View.VISIBLE);
+
+            if (wantLyrics != wasLyrics) {
+                View in = wantLyrics ? lyricsScroll : cover;
                 in.setAlpha(0f);
                 in.animate().alpha(1f).setDuration(260).start();
             }
-            if (want != (smallCover.getVisibility() == View.VISIBLE)) {
-                smallCover.setVisibility(want ? View.VISIBLE : View.GONE);
-                if (want) {
+            if (canvasVisible && !wasCanvas && fullCanvasVideo != null) {
+                fullCanvasVideo.setAlpha(0f);
+                fullCanvasVideo.animate().alpha(1f).setDuration(260).start();
+            }
+
+            if (wantLyrics != (smallCover.getVisibility() == View.VISIBLE)) {
+                smallCover.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+                if (wantLyrics) {
                     smallCover.setAlpha(0f);
                     smallCover.setScaleX(0.85f);
                     smallCover.setScaleY(0.85f);
@@ -868,8 +880,8 @@ final class NowPlaying {
                 }
             }
             lyricsStatus.setVisibility(View.GONE);
-            lyricsLines.setVisibility(song != null ? View.VISIBLE : View.GONE);
-            if (want && song != null) followLyrics();
+            lyricsLines.setVisibility(wantLyrics ? View.VISIBLE : View.GONE);
+            if (wantLyrics && song != null) followLyrics();
         }
 
         private final Runnable lyricsTick = new Runnable() {
@@ -945,7 +957,8 @@ final class NowPlaying {
             left.addView(cover, new FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER_VERTICAL));
             fullCanvasVideo = new VideoView(act);
             fullCanvasVideo.setVisibility(View.GONE);
-            left.addView(fullCanvasVideo, new FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER_VERTICAL));
+            // Canvas uses the full lyrics-stage dimensions, so it occupies the same area lyrics use.
+            left.addView(fullCanvasVideo, new FrameLayout.LayoutParams(dp(400), dp(380), Gravity.CENTER_VERTICAL));
             lyricsScroll = new android.widget.ScrollView(act);
             lyricsScroll.setVerticalScrollBarEnabled(false);
             lyricsScroll.setFocusable(false);
@@ -1397,13 +1410,11 @@ final class NowPlaying {
         }
         if (fullCanvasVideo != null) {
             boolean dialogOpen = full != null && full.d != null;
-            boolean showFull = available && dialogOpen && full.song == null;
             if (dialogOpen) {
-                if (full.cover != null) full.cover.setVisibility(showFull || full.song != null ? View.GONE : View.VISIBLE);
-                setCanvasVideo(fullCanvasVideo, activeCanvasUrl, showFull && playing);
-                fullCanvasVideo.setVisibility(showFull ? View.VISIBLE : View.GONE);
+                full.showLyricsOrCover();
             } else {
                 fullCanvasVideo.setVisibility(View.GONE);
+                setCanvasVideo(fullCanvasVideo, "", false);
             }
         }
     }
