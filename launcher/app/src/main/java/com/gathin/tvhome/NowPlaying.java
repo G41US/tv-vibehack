@@ -24,6 +24,19 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.VideoView;
+import android.net.Uri;
+import android.media.MediaPlayer;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.List;
 
@@ -52,6 +65,10 @@ final class NowPlaying {
     private Bitmap lastCover;
     private boolean ticking;
     private ImageView art;
+    private VideoView canvasVideo, fullCanvasVideo;
+    private final String canvasEndpoint, canvasApiKey;
+    private final Map<String, String> canvasCache = new HashMap<>();
+    private String requestedCanvasTrack = "", activeCanvasTrack = "", activeCanvasUrl = "";
     private TextView title, subtitle;
     private Ticker ticker, subTicker;
     private ImageView playPause;
@@ -119,9 +136,11 @@ final class NowPlaying {
         (on ? mini : playPause).requestFocus();
     }
 
-    NowPlaying(Activity act) {
+    NowPlaying(Activity act, Config config) {
         this.act = act;
         this.density = act.getResources().getDisplayMetrics().density;
+        this.canvasEndpoint = config != null ? config.spotifyCanvasUrl : "";
+        this.canvasApiKey = config != null ? config.spotifyCanvasKey : "";
     }
 
     private int dp(float v) {
@@ -168,7 +187,12 @@ final class NowPlaying {
         info.setPadding(dp(4), dp(4), dp(4), dp(4));
         info.setOnClickListener(v -> openFull());   // OK on the song: the full-screen player
         info.setOnKeyListener((v, k, e) -> k == KeyEvent.KEYCODE_DPAD_LEFT && e.getAction() == KeyEvent.ACTION_DOWN);
-        info.addView(art, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        FrameLayout artSlot = new FrameLayout(act);
+        artSlot.addView(art, new FrameLayout.LayoutParams(dp(56), dp(56)));
+        canvasVideo = new VideoView(act);
+        canvasVideo.setVisibility(View.GONE);
+        artSlot.addView(canvasVideo, new FrameLayout.LayoutParams(dp(56), dp(56)));
+        info.addView(artSlot, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
         LinearLayout text = new LinearLayout(act);
         textCol = text;
@@ -821,9 +845,11 @@ final class NowPlaying {
         private void showLyricsOrCover() {
             // Lyrics whenever the song has them (the big cover moves beside the name); otherwise the cover.
             boolean want = song != null;
+            boolean canvasVisible = !want && !activeCanvasUrl.isEmpty();
+            if (fullCanvasVideo != null) fullCanvasVideo.setVisibility(canvasVisible ? View.VISIBLE : View.GONE);
             boolean was = lyricsScroll.getVisibility() == View.VISIBLE;
             lyricsScroll.setVisibility(want ? View.VISIBLE : View.GONE);
-            cover.setVisibility(want ? View.GONE : View.VISIBLE);
+            cover.setVisibility((want || canvasVisible) ? View.GONE : View.VISIBLE);
             if (want != was) {
                 View in = want ? lyricsScroll : cover;
                 in.setAlpha(0f);
@@ -914,6 +940,9 @@ final class NowPlaying {
             cover.setElevation(dp(30));
             FrameLayout left = new FrameLayout(act);
             left.addView(cover, new FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER_VERTICAL));
+            fullCanvasVideo = new VideoView(act);
+            fullCanvasVideo.setVisibility(View.GONE);
+            left.addView(fullCanvasVideo, new FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER_VERTICAL));
             lyricsScroll = new android.widget.ScrollView(act);
             lyricsScroll.setVerticalScrollBarEnabled(false);
             lyricsScroll.setFocusable(false);
