@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import { timingSafeEqual } from "node:crypto";
 import { getCanvases } from "./spotifyCanvasService.js";
 
 const app = express();
@@ -13,6 +14,18 @@ app.get("/api/canvas", async (req, res) => {
   if (!/^[A-Za-z0-9]{22}$/.test(trackId)) {
     return res.status(400).json({ error: "trackId must be a Spotify track ID" });
   }
+  const expectedKey = process.env.CANVAS_API_KEY || "";
+  if (!expectedKey) {
+    return res.status(503).json({ error: "Canvas API key is not configured on the server" });
+  }
+  const suppliedKey = req.get("X-Canvas-Key") || "";
+  const expected = Buffer.from(expectedKey, "utf8");
+  const supplied = Buffer.from(suppliedKey, "utf8");
+  const keyMatches = expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  if (!keyMatches) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
   try {
     const data = await getCanvases(`spotify:track:${trackId}`);
     if (!data?.canvasesList?.length) return res.status(404).json({ error: "No Canvas available" });
