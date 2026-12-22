@@ -141,6 +141,9 @@ final class NowPlaying {
         this.density = act.getResources().getDisplayMetrics().density;
         this.canvasEndpoint = config != null ? config.spotifyCanvasUrl : "";
         this.canvasApiKey = config != null ? config.spotifyCanvasKey : "";
+        String savedCanvasKey = act.getSharedPreferences("spotify_canvas", Context.MODE_PRIVATE)
+                .getString("api_key", this.canvasApiKey);
+        SpotifyCanvasDiagnostics.apiKey(!TextUtils.isEmpty(savedCanvasKey));
         String host = TextUtils.isEmpty(this.canvasEndpoint) ? "none" : Uri.parse(this.canvasEndpoint).getHost();
         SpotifyCanvasDiagnostics.endpoint(!TextUtils.isEmpty(this.canvasEndpoint), host);
         android.util.Log.i("TvHome.Canvas", "initialized endpointConfigured="
@@ -1409,6 +1412,11 @@ final class NowPlaying {
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(12000);
                 connection.setRequestProperty("Accept", "application/json");
+                String configuredKey = act.getSharedPreferences("spotify_canvas", Context.MODE_PRIVATE)
+                        .getString("api_key", canvasApiKey);
+                if (!TextUtils.isEmpty(configuredKey)) {
+                    connection.setRequestProperty("X-Canvas-Key", configuredKey.trim());
+                }
                 int status = connection.getResponseCode();
                 android.util.Log.i("TvHome.Canvas", "Canvas API response status=" + status);
                 SpotifyCanvasDiagnostics.api("HTTP " + status);
